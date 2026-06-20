@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Microservices Dashboard</title>
+</head>
+<body>
+
+<h1>Microservices Dashboard</h1>
+
+
+<hr>
+
+<h2>Add Product</h2>
+
+<input type="text" id="pname" placeholder="Product Name">
+<input type="number" id="pprice" placeholder="Product Price">
+
+<button onclick="saveProduct()">Save Product</button>
+
+<div id="productResult"></div>
+<br>
+<hr>
+
+<div class="products">
+
+<h2>Products List : </h2>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Name</th>
+                <th>Price</th>
+            </tr>
+        </thead>
+
+        <tbody id="productBody">
+
+        </tbody>
+    </table>
+</div>
+<br>
+<hr><br>
+<div class="addincart"> 
+
+<h3>Add items in cart :</h3>
+
+<input type="number" id="pid" placeholder="Product ID">
+<input type="number" id="quantity" placeholder="Quantity">
+
+<button onclick="saveOrder()">Save</button><br>
+<hr>
+<br>
+
+
+</div>
+
+<div class="paymoney">
+<h3>Pay Money by enter total money : </h3>
+<div id=result></div>
+<label>Enter money for pay : </label>
+<input type="number" id=payinput>
+<button id=paybutton onclick="pay()">Pay</button>
+
+
+</div>
+<br>
+<hr><br>
+
+<div class="orderresult" id="orderresult">
+
+</div>
+
+
+<script>
+//----------------------------------------
+function saveProduct() {
+
+    const product = {
+        name: document.getElementById("pname").value,
+        price: Number(document.getElementById("pprice").value)
+    };
+
+    fetch("http://localhost:8080/products/save", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(product)
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        console.log(data);
+        document.getElementById("productBody").innerHTML += `
+            <tr>
+                <td>${data.id}</td>
+                <td>${data.name}</td>
+                <td>${data.price}</td>
+            </tr>
+        `;
+
+           })
+    .catch(error => console.error(error));
+}
+//------------------------------------
+
+function saveOrder() {
+
+    const order = {
+        pid: Number(document.getElementById("pid").value),
+        quantity: Number(document.getElementById("quantity").value)
+    };
+
+    fetch("/orders/addincart", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(order)
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        console.log(data);
+
+        document.getElementById("result").innerHTML = `
+            <h6 id="pidValue">PID: ${data.pid}</h6>
+            <h6 id="cartIdValue">CART ID: ${data.id}</h6>
+            <h6 id="quantityValue">Quantity: ${data.quantity}</h6>
+            <h6 id="totalAmountValue">Total Amount: ${data.totalmoney}</h6>
+        `;
+    });
+}
+
+// --------------------------------------------
+
+
+function pay(){
+	const cartText = document.getElementById("cartIdValue").innerText;
+    const cartId = Number(cartText.split(":")[1].trim());
+    
+    const payMoney = Number(document.getElementById("payinput").value);
+
+ // Create object matching PaymentPayingObject
+    const paymentObj = {
+        cartid: cartId,
+        paymoney: payMoney
+    };
+    fetch("http://localhost:8080/orders/paying", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(paymentObj)
+    })
+    .then(response => response.text())
+    .then(data => {
+        console.log(data);
+        document.getElementById("orderresult").innerHTML =data;
+        alert(data);
+    })
+    .catch(error => console.error(error));
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//------------------------------------------------
+function kittu(){
+fetch("http://localhost:8080/products/alll")
+    .then(response => response.json())
+    .then(products => {
+
+        const body = document.getElementById("productBody");
+        body.innerHTML = "";
+        products.forEach(product => {
+
+            body.innerHTML += `
+                <tr>
+                    <td>${product.id}</td>
+                    <td>${product.name}</td>
+                    <td>${product.price}</td>
+                </tr>
+            `;
+
+        });
+
+    })
+    .catch(error => console.error(error));
+    
+}
+kittu();
+    </script>
+
+<br><br><br><br><br><br>
+<hr>
+
+</body>
+</html>

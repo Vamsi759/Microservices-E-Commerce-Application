@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Microservices Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-page:    #f4f5f7;
+      --bg-card:    #ffffff;
+      --bg-input:   #f8f9fa;
+      --bg-hover:   #f1f3f5;
+      --bg-metric:  #f8f9fa;
+      --text-primary:   #1a1d23;
+      --text-secondary: #6b7280;
+      --text-muted:     #9ca3af;
+      --border:     #e5e7eb;
+      --border-focus: #6366f1;
+      --accent:     #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-text: #ffffff;
+      --success:    #10b981;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --radius-sm:  6px;
+      --radius-md:  10px;
+      --radius-lg:  14px;
+      --shadow-card: 0 1px 4px rgba(0,0,0,0.06), 0 0 0 0.5px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ── Header ── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-icon {
+      width: 38px; height: 38px;
+      background: var(--accent);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .header-icon svg { color: #fff; }
+    .page-header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+    .page-header p  { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 1.5rem;
+    }
+    .card-header {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+    .card-icon {
+      width: 32px; height: 32px;
+      background: var(--bg-metric);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-icon svg { width: 16px; height: 16px; color: var(--accent); }
+    .card-title { font-size: 15px; font-weight: 600; }
+    .card-sub   { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+
+    /* ── Inputs ── */
+    .field-row {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    }
+    input[type="text"], input[type="number"] {
+      flex: 1; min-width: 140px;
+      height: 38px;
+      padding: 0 12px;
+      font-size: 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+      background: #fff;
+    }
+    input::placeholder { color: var(--text-muted); }
+
+    /* ── Buttons ── */
+    .btn {
+      height: 38px; padding: 0 18px;
+      font-size: 14px; font-weight: 500;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      border: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-text); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn svg { width: 15px; height: 15px; }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; margin-top: 0.5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 0.5px solid var(--border);
+      color: var(--text-primary);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-hover); }
+    .table-empty {
+      text-align: center; padding: 2rem;
+      font-size: 13px; color: var(--text-muted);
+    }
+
+    /* ── Metric Grid ── */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 1rem;
+    }
+    .metric {
+      background: var(--bg-metric);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .metric-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 6px; }
+    .metric-value { font-size: 18px; font-weight: 600; color: var(--text-primary); }
+
+    /* ── Pay result ── */
+    .pay-result {
+      margin-top: 1rem;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px; font-weight: 500;
+    }
+    .pay-result.success {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 0.5px solid #a7f3d0;
+    }
+
+    /* ── Divider label ── */
+    .divider-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-muted);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .divider-label::before, .divider-label::after {
+      content: ''; flex: 1; height: 0.5px; background: var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-icon">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="2" y="3" width="6" height="6" rx="1"/><rect x="9" y="3" width="6" height="6" rx="1"/>
+        <rect x="16" y="3" width="6" height="6" rx="1"/><rect x="2" y="11" width="6" height="6" rx="1"/>
+        <rect x="9" y="11" width="6" height="6" rx="1"/><rect x="16" y="11" width="6" height="6" rx="1"/>
+        <rect x="2" y="19" width="6" height="3" rx="1"/><rect x="9" y="19" width="6" height="3" rx="1"/>
+        <rect x="16" y="19" width="6" height="3" rx="1"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Microservices Dashboard</h1>
+      <p>Manage products, cart, and payments</p>
+    </div>
+  </div>
+
+  <!-- Add Product -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </div>
+      <div>
+        <div class="card-title">Add product</div>
+        <div class="card-sub">Create a new product entry</div>
+      </div>
+    </div>
+    <div class="field-row">
+      <input type="text"   id="pname"  placeholder="Product name">
+      <input type="number" id="pprice" placeholder="Price (₹)">
+      <button class="btn btn-primary" onclick="saveProduct()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save product
+      </button>
+    </div>
+    <div id="productResult"></div>
+  </div>
+
+  <!-- Products List -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="card-title">Products list</div>
+        <div class="card-sub">All available products</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:80px">ID</th>
+            <th>Name</th>
+            <th style="width:120px">Price</th>
+          </tr>
+        </thead>
+        <tbody id="productBody">
+          <tr><td colspan="3" class="table-empty">Loading products…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="divider-label">Cart &amp; payment</div>
+
+  <!-- Add to Cart -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 001.95-1.57L23 6H6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="card-title">Add to cart</div>
+        <div class="card-sub">Select product and quantity</div>
+      </div>
+    </div>
+    <div class="field-row">
+      <input type="number" id="pid"      placeholder="Product ID">
+      <input type="number" id="quantity" placeholder="Quantity">
+      <button class="btn btn-primary" onclick="saveOrder()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Add to cart
+      </button>
+    </div>
+
+    <div id="result">
+      <div class="metric-grid" id="cartDetails" style="display:none">
+        <div class="metric">
+          <div class="metric-label">Product ID</div>
+          <div class="metric-value" id="pidValue">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Cart ID</div>
+          <div class="metric-value" id="cartIdValue">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Quantity</div>
+          <div class="metric-value" id="quantityValue">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Total amount</div>
+          <div class="metric-value" id="totalAmountValue">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="1" y="4" width="22" height="16" rx="2"/>
+          <path d="M1 10h22"/>
+        </svg>
+      </div>
+      <div>
+        <div class="card-title">Payment</div>
+        <div class="card-sub">Enter amount to pay for the current cart</div>
+      </div>
+    </div>
+    <div class="field-row">
+      <input type="number" id="payinput" placeholder="Amount (₹)">
+      <button class="btn btn-primary" id="paybutton" onclick="pay()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Pay now
+      </button>
+    </div>
+    <div id="orderresult"></div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  /* ── Save Product ── */
+  function saveProduct() {
+    const product = {
+      name:  document.getElementById("pname").value,
+      price: Number(document.getElementById("pprice").value)
+    };
+    fetch("http://localhost:8080/products/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(product)
+    })
+    .then(r => r.json())
+    .then(data => {
+      const body = document.getElementById("productBody");
+      const empty = body.querySelector(".table-empty");
+      if (empty) empty.parentElement.remove();
+      body.innerHTML += `<tr>
+        <td>${data.id}</td>
+        <td>${data.name}</td>
+        <td>₹${data.price}</td>
+      </tr>`;
+      document.getElementById("pname").value  = "";
+      document.getElementById("pprice").value = "";
+    })
+    .catch(e => console.error(e));
+  }
+
+  /* ── Save Order ── */
+  function saveOrder() {
+    const order = {
+      pid:      Number(document.getElementById("pid").value),
+      quantity: Number(document.getElementById("quantity").value)
+    };
+    fetch("/orders/addincart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(order)
+    })
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById("pidValue").textContent        = data.pid;
+      document.getElementById("cartIdValue").textContent     = data.id;
+      document.getElementById("quantityValue").textContent   = data.quantity;
+      document.getElementById("totalAmountValue").textContent = "₹" + data.totalmoney;
+      document.getElementById("cartDetails").style.display  = "grid";
+    })
+    .catch(e => console.error(e));
+  }
+
+  /* ── Pay ── */
+  function pay() {
+    const cartId   = Number(document.getElementById("cartIdValue").textContent.trim());
+    const payMoney = Number(document.getElementById("payinput").value);
+    const paymentObj = { cartid: cartId, paymoney: payMoney };
+
+    fetch("http://localhost:8080/orders/paying", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(paymentObj)
+    })
+    .then(r => r.text())
+    .then(data => {
+      const el = document.getElementById("orderresult");
+      el.innerHTML = `<div class="pay-result success">${data}</div>`;
+      alert(data);
+    })
+    .catch(e => console.error(e));
+  }
+
+  /* ── Load Products ── */
+  function kittu() {
+    fetch("http://localhost:8080/products/alll")
+      .then(r => r.json())
+      .then(products => {
+        const body = document.getElementById("productBody");
+        if (!products.length) {
+          body.innerHTML = '<tr><td colspan="3" class="table-empty">No products found</td></tr>';
+          return;
+        }
+        body.innerHTML = products.map(p => `
+          <tr>
+            <td>${p.id}</td>
+            <td>${p.name}</td>
+            <td>₹${p.price}</td>
+          </tr>`).join("");
+      })
+      .catch(() => {
+        document.getElementById("productBody").innerHTML =
+          '<tr><td colspan="3" class="table-empty">Could not load products</td></tr>';
+      });
+  }
+  kittu();
+</script>
+
+</body>
+</html>
